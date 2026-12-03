@@ -1,0 +1,50 @@
+name: Repack and sign APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Point the updater to this repo
+        run: |
+          sed -i 's#jepoysam1985-glitch/The-Groove-Mixer-APK#jefreybermas1985-dot/TheGrooveMixer#g' index.html
+          grep -c 'jefreybermas1985-dot/TheGrooveMixer' index.html
+          if grep -q 'jepoysam1985' index.html; then echo 'old repo name still in index.html'; exit 1; fi
+
+      - name: Put index.html and lame.min.js into the APK
+        run: |
+          mkdir -p work/assets
+          cp THE-GROOVE-MIXER.apk work/base.apk
+          cp index.html lame.min.js work/assets/
+          cd work
+          zip -q -d base.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || true
+          zip -q base.apk assets/index.html assets/lame.min.js
+
+      - name: Align and sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cd work
+          echo "$KEYSTORE_B64" | base64 -d > ks.p12
+          "$BT/zipalign" -f -p 4 base.apk aligned.apk
+          "$BT/apksigner" sign --ks ks.p12 --ks-key-alias groove --ks-pass env:KS_PASS --key-pass env:KS_PASS --out signed.apk aligned.apk
+          "$BT/apksigner" verify --verbose signed.apk
+          rm -f ks.p12
+
+      - name: Commit the new APK and index.html
+        run: |
+          cp work/signed.apk THE-GROOVE-MIXER.apk
+          git config user.name 'github-actions'
+          git config user.email 'actions@users.noreply.github.com'
+          git add index.html THE-GROOVE-MIXER.apk
+          git commit -m 'Repack APK with updated index.html' || echo 'nothing to commit'
+          git push

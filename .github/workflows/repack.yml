@@ -27,6 +27,19 @@ jobs:
           zip -q -d base.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || true
           zip -q base.apk assets/index.html assets/lame.min.js
 
+      - name: Bump versionCode and write version.json
+        run: |
+          cd work
+          unzip -p base.apk AndroidManifest.xml > AndroidManifest.xml
+          CUR=$(python3 ../tools/patch_version.py read AndroidManifest.xml)
+          NEW=$((CUR + 1))
+          python3 ../tools/patch_version.py write AndroidManifest.xml "$NEW"
+          test "$(python3 ../tools/patch_version.py read AndroidManifest.xml)" = "$NEW"
+          zip -q base.apk AndroidManifest.xml
+          echo "versionCode $CUR -> $NEW"
+          printf '{"version": %s, "tag": "v1.0.%s"}\n' "$NEW" "$NEW" > ../version.json
+          cat ../version.json
+
       - name: Align and sign
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -40,11 +53,11 @@ jobs:
           "$BT/apksigner" verify --verbose signed.apk
           rm -f ks.p12
 
-      - name: Commit the new APK and index.html
+      - name: Commit the new APK, index.html and version.json
         run: |
           cp work/signed.apk THE-GROOVE-MIXER.apk
           git config user.name 'github-actions'
           git config user.email 'actions@users.noreply.github.com'
-          git add index.html THE-GROOVE-MIXER.apk
-          git commit -m 'Repack APK with updated index.html' || echo 'nothing to commit'
+          git add index.html THE-GROOVE-MIXER.apk version.json
+          git commit -m 'Repack APK, bump version' || echo 'nothing to commit'
           git push

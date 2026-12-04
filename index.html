@@ -149,7 +149,7 @@ html #stage#stage .sb:active,html #stage#stage .btn:not(#sync):active{transform:
 html #stage#stage:not(.sk-neon) .fh{background:linear-gradient(90deg,#0b0b0d,#5a5c64 14%,#2d2e33 50%,#5a5c64 86%,#0b0b0d);border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 7px rgba(0,0,0,.75)}
 .fh:before{content:"";position:absolute;left:4px;right:4px;top:3px;bottom:3px;background:repeating-linear-gradient(#000 0 1px,transparent 1px 4px);opacity:.45;pointer-events:none}
 /* crossfader knob = kapareho ng volume knob, pinaikot lang */
-#xfh{left:594px;top:539px;transform:rotate(90deg)}
+#xfh{left:605px;top:539px;transform:rotate(90deg)}
 html #stage#stage:not(.sk-neon) #xfh{box-shadow:inset 1px 0 0 rgba(255,255,255,.35),5px 0 7px rgba(0,0,0,.75)}
 #xf{background:#000;box-shadow:inset 0 2px 3px #000,0 1px 0 #44454b;height:6px;top:553px}
 .track{box-shadow:0 0 0 3px #060607,0 0 8px currentColor;opacity:.9}
@@ -392,7 +392,7 @@ const act=s=>{const u=FX[s.t].ui;return u==='xy'||u==='curve'?(s.lock||s.touch):
 const mkSlots=i=>(i?['filter','echo']:['beatgrid','filter']).map(t=>({t,on:false,lock:false,touch:false,x:.5,y:.5}));
 const D=[0,1].map(i=>({i,buf:null,peaks:null,off:0,t0:0,rate:1,play:false,src:null,bpm:0,phase:0,cue:0,loop:null,hot:[null,null,null,null,null,null,null,null],vol:1,eq:[0,0,0],slots:mkSlots(i),kill:[false,false,false],menu:-1,gt:null,gateOn:false,lb:0,clr:false,lastB:0,trim:1,gy:243,rv:null,rb:null,slip:null,rf:null,gto:null,hp:false,pitch:0,ic:null,ts:''}));
 const SM=[{pack:0,vol:1,link:false,dd:false},{pack:0,vol:1,link:false,dd:false}];let smpG=[null,null],smpDest=null,smpI=0;
-let ctx,masterVol,comp,recDest,xf=(616-532)/190,syncOn=false,am=false,tween=null,mVol=.9;
+let ctx,masterVol,comp,recDest,xf=.5,syncOn=false,am=false,tween=null,mVol=.9;
 let syncLd=0;// deck na susundin ng SYNC = ang naka-play
 // audio preferences (kept between sessions)
 const CFG={jogA:'red',jogB:'blue',jogMode:'center',vmode:'relative',time:'el',curve:'smooth',slip:false,range:12,qLoop:false,qCue:true,qSeek:true,split:false,splitVol:.8,amDur:10,amTrig:30,amSync:true};

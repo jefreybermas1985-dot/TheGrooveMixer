@@ -18,6 +18,9 @@ jobs:
           grep -c 'jefreybermas1985-dot/TheGrooveMixer' index.html
           if grep -q 'jepoysam1985' index.html; then echo 'old repo name still in index.html'; exit 1; fi
 
+      - name: Apply small patches to index.html
+        run: python3 tools/apply_patches.py index.html
+
       - name: Put index.html and lame.min.js into the APK
         run: |
           mkdir -p work/assets

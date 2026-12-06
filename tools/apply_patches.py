@@ -110,10 +110,22 @@ P += [
      SLICER_JS + "const SECC={Intro:"),
 ]
 
+# ---- Beat Slicer v2: glide + multi-touch + in-phase trigger
+P += [
+    ('slicer multi-touch glide + beat phase',
+     "function slDown(i,k){\n  const d=D[i],h=HT[i];if(!need(d))return;\n  if(!d.bpm){toast('Walang BPM ang kantang ito');return}\n  const now=ctx.currentTime;\n  if(!d.sl)d.sl={g0:pos(d),tg:now,sp:spd(d),prev:d.loop,was:d.play,k:-1};\n  const s=d.sl,g=slGhost(d,s,now+LEAD),dm=slDomain(d,h.sb,g);\n  let st=dm.ds+k*dm.len;if(st<0)st+=dm.len*8;\n  st=Math.min(st,d.buf.duration-dm.len-.02);if(st<0)st=0;\n  s.k=k;d.loop={s:st,e:st+dm.len};d.off=st;d.lslip=null;\n  play(d);\n}\nfunction slUp(i,k){\n  const d=D[i],s=d.sl;if(!s||s.k!==k)return;\n  d.sl=null;d.loop=s.prev||null;\n  if(!s.was){pause(d);d.off=s.g0;return}\n  if(!d.play)return;\n  d.off=slGhost(d,s,ctx.currentTime+LEAD);play(d);\n}\n",
+     "function slTrig(i,k){\n  const d=D[i],h=HT[i],s=d.sl,g=slGhost(d,s,ctx.currentTime+LEAD),dm=slDomain(d,h.sb,g);\n  let st=dm.ds+k*dm.len;if(st<0)st+=dm.len*8;\n  st=Math.min(st,d.buf.duration-dm.len-.02);if(st<0)st=0;\n  const ph=((g-dm.ds)%dm.len+dm.len)%dm.len;\n  s.k=k;d.loop={s:st,e:st+dm.len};d.off=Math.min(st+ph,st+dm.len-.001);d.lslip=null;\n  play(d);\n}\nfunction slDown(i,k){\n  const d=D[i];if(!need(d))return;\n  if(!d.bpm){toast('Walang BPM ang kantang ito');return}\n  if(!d.sl)d.sl={g0:pos(d),tg:ctx.currentTime,sp:spd(d),prev:d.loop,was:d.play,k:-1,held:[]};\n  const s=d.sl;s.held=s.held.filter(x=>x!==k);s.held.push(k);\n  slTrig(i,k);\n}\nfunction slUp(i,k){\n  const d=D[i],s=d.sl;if(!s)return;\n  s.held=s.held.filter(x=>x!==k);\n  if(s.held.length){if(s.k===k)slTrig(i,s.held[s.held.length-1]);return}\n  d.sl=null;d.loop=s.prev||null;\n  if(!s.was){pause(d);d.off=s.g0;return}\n  if(!d.play)return;\n  d.off=slGhost(d,s,ctx.currentTime+LEAD);play(d);\n}\n(()=>{const padAt=(e)=>{const el=document.elementFromPoint(e.clientX,e.clientY);for(let i=0;i<2;i++){const h=HT[i];if(h.mode==='slicer'&&h.pads)for(let k=0;k<h.pads.length;k++)if(h.pads[k].isConnected&&h.pads[k].contains(el))return[i,k]}return null};\ndocument.addEventListener('pointermove',e=>{for(let i=0;i<2;i++){const h=HT[i];if(!h.ptr||h.ptr[e.pointerId]==null)continue;const a=padAt(e);if(!a||a[0]!==i)continue;const cur=h.ptr[e.pointerId];if(a[1]!==cur){h.ptr[e.pointerId]=a[1];slDown(i,a[1]);slUp(i,cur)}}},true);\n['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>{for(let i=0;i<2;i++){const h=HT[i];if(!h.ptr||h.ptr[e.pointerId]==null)continue;const k=h.ptr[e.pointerId];delete h.ptr[e.pointerId];slUp(i,k)}},true));})();\n"),
+    ('slicer pad handlers',
+     'p.onpointerdown=e=>{e.preventDefault();try{p.setPointerCapture(e.pointerId)}catch(x){}slDown(i,k)};\n    p.onpointerup=p.onpointercancel=p.onlostpointercapture=()=>slUp(i,k);',
+     'p.onpointerdown=e=>{e.preventDefault();try{p.releasePointerCapture(e.pointerId)}catch(x){}(h.ptr=h.ptr||{})[e.pointerId]=k;slDown(i,k)};'),
+]
+
 path = sys.argv[1]
 s = open(path, encoding='utf-8').read()
 bad = 0
 for name, old, new in P:
+    if name=='slicer code' and 'function slDown' in s:
+        print('already applied:', name); continue
     if old in s and new not in s:
         if s.count(old) != 1:
             print('FAIL (not unique):', name); bad += 1; continue

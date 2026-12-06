@@ -1412,24 +1412,33 @@ function renderHot(i){
 // Habang hawak ang pad, ine-loop ang slice; pagbitaw, babalik ang kanta sa tamang posisyon na parang hindi ito nahinto.
 const slGhost=(d,s,at)=>{let p=s.g0+Math.max(0,at-s.tg)*s.sp;const L=s.prev;if(L&&L.e>L.s&&p>=L.e)p=L.s+((p-L.s)%(L.e-L.s));return Math.max(0,Math.min(p,d.buf.duration-.05))};
 function slDomain(d,sb,g){const bt=60/d.bpm,len=sb*bt,n=len*8;return{bt,len,ds:d.phase+Math.floor((g-d.phase)/n)*n}}
-function slDown(i,k){
-  const d=D[i],h=HT[i];if(!need(d))return;
-  if(!d.bpm){toast('Walang BPM ang kantang ito');return}
-  const now=ctx.currentTime;
-  if(!d.sl)d.sl={g0:pos(d),tg:now,sp:spd(d),prev:d.loop,was:d.play,k:-1};
-  const s=d.sl,g=slGhost(d,s,now+LEAD),dm=slDomain(d,h.sb,g);
+function slTrig(i,k){
+  const d=D[i],h=HT[i],s=d.sl,g=slGhost(d,s,ctx.currentTime+LEAD),dm=slDomain(d,h.sb,g);
   let st=dm.ds+k*dm.len;if(st<0)st+=dm.len*8;
   st=Math.min(st,d.buf.duration-dm.len-.02);if(st<0)st=0;
-  s.k=k;d.loop={s:st,e:st+dm.len};d.off=st;d.lslip=null;
+  const ph=((g-dm.ds)%dm.len+dm.len)%dm.len;
+  s.k=k;d.loop={s:st,e:st+dm.len};d.off=Math.min(st+ph,st+dm.len-.001);d.lslip=null;
   play(d);
 }
+function slDown(i,k){
+  const d=D[i];if(!need(d))return;
+  if(!d.bpm){toast('Walang BPM ang kantang ito');return}
+  if(!d.sl)d.sl={g0:pos(d),tg:ctx.currentTime,sp:spd(d),prev:d.loop,was:d.play,k:-1,held:[]};
+  const s=d.sl;s.held=s.held.filter(x=>x!==k);s.held.push(k);
+  slTrig(i,k);
+}
 function slUp(i,k){
-  const d=D[i],s=d.sl;if(!s||s.k!==k)return;
+  const d=D[i],s=d.sl;if(!s)return;
+  s.held=s.held.filter(x=>x!==k);
+  if(s.held.length){if(s.k===k)slTrig(i,s.held[s.held.length-1]);return}
   d.sl=null;d.loop=s.prev||null;
   if(!s.was){pause(d);d.off=s.g0;return}
   if(!d.play)return;
   d.off=slGhost(d,s,ctx.currentTime+LEAD);play(d);
 }
+(()=>{const padAt=(e)=>{const el=document.elementFromPoint(e.clientX,e.clientY);for(let i=0;i<2;i++){const h=HT[i];if(h.mode==='slicer'&&h.pads)for(let k=0;k<h.pads.length;k++)if(h.pads[k].isConnected&&h.pads[k].contains(el))return[i,k]}return null};
+document.addEventListener('pointermove',e=>{for(let i=0;i<2;i++){const h=HT[i];if(!h.ptr||h.ptr[e.pointerId]==null)continue;const a=padAt(e);if(!a||a[0]!==i)continue;const cur=h.ptr[e.pointerId];if(a[1]!==cur){h.ptr[e.pointerId]=a[1];slDown(i,a[1]);slUp(i,cur)}}},true);
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>{for(let i=0;i<2;i++){const h=HT[i];if(!h.ptr||h.ptr[e.pointerId]==null)continue;const k=h.ptr[e.pointerId];delete h.ptr[e.pointerId];slUp(i,k)}},true));})();
 // sa wave sa itaas: 8 may-numerong slice ng phrase, naka-highlight ang kasalukuyan (kasama ang bar.beat, puting guhit at pulang tatsulok sa simula/dulo)
 function slWave(ps){
   for(let i=0;i<2;i++){
@@ -1465,8 +1474,7 @@ function renderHotSlicer(i){
     A(p,'left:26px;top:14px;font-size:64px;font-weight:700;color:'+hc,String(k+1));
     A(p,'left:26px;bottom:18px;font-size:30px;color:#ddd','SLICE');
     p._st=0;h.pads[k]=p;
-    p.onpointerdown=e=>{e.preventDefault();try{p.setPointerCapture(e.pointerId)}catch(x){}slDown(i,k)};
-    p.onpointerup=p.onpointercancel=p.onlostpointercapture=()=>slUp(i,k);
+    p.onpointerdown=e=>{e.preventDefault();try{p.releasePointerCapture(e.pointerId)}catch(x){}(h.ptr=h.ptr||{})[e.pointerId]=k;slDown(i,k)};
   });
   [[.25,'1/4 BEAT'],[.5,'1/2 BEAT'],[1,'1 BEAT']].forEach(([v,t],j)=>{
     const on=h.sb===v,b=A(n,flex('left:'+(17+j*270)+'px;top:545px;width:254px;height:120px;font-size:38px;cursor:pointer;border-radius:4px;background:'+(on?cd:'#060606')+';color:'+(on?c:'#777')+';border:3px solid '+(on?c:'#2a2a2a')),t);

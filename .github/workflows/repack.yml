@@ -21,14 +21,26 @@ jobs:
       - name: Apply small patches to index.html
         run: python3 tools/apply_patches.py index.html
 
+      - name: Fetch ONNX Runtime Web (on-device AI test)
+        run: |
+          mkdir -p ort && cd ort
+          npm pack onnxruntime-web@1.18.0 --silent
+          tar xzf onnxruntime-web-1.18.0.tgz
+          ls package/dist
+          cp package/dist/ort.wasm.min.js ../ort.min.js
+          cp package/dist/ort-wasm-simd.wasm ../ort-simd.wasm
+          cd ..
+          python3 -c "import base64;open('ort-data.js','w').write('window.ORT_WASM_B64=\"'+base64.b64encode(open('ort-simd.wasm','rb').read()).decode()+'\";')"
+          ls -l ort.min.js ort-data.js
+
       - name: Put index.html and lame.min.js into the APK
         run: |
           mkdir -p work/assets
           cp THE-GROOVE-MIXER.apk work/base.apk
-          cp index.html lame.min.js work/assets/
+          cp index.html lame.min.js ort.min.js ort-data.js work/assets/
           cd work
           zip -q -d base.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || true
-          zip -q base.apk assets/index.html assets/lame.min.js
+          zip -q base.apk assets/index.html assets/lame.min.js assets/ort.min.js assets/ort-data.js
 
       - name: Bump versionCode and write version.json
         run: |

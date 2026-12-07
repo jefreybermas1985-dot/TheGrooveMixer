@@ -120,6 +120,16 @@ P += [
      'p.onpointerdown=e=>{e.preventDefault();try{p.releasePointerCapture(e.pointerId)}catch(x){}(h.ptr=h.ptr||{})[e.pointerId]=k;slDown(i,k)};'),
 ]
 
+# ---- AI runtime test row in Information page
+P += [
+    ("ai test function",
+     "const PG={\n main:[",
+     '// ---- AI runtime test (stem prep): checks that ONNX Runtime (WASM) starts in this WebView\nasync function aiTest(set){\n  const T0=performance.now(),ld=f=>new Promise((res,rej)=>{if(document.querySelector(\'script[data-ai="\'+f+\'"]\'))return res();const e=document.createElement(\'script\');e.src=f;e.dataset.ai=f;e.onload=res;e.onerror=()=>rej(new Error(\'hindi ma-load: \'+f));document.head.appendChild(e)});\n  const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));\n  try{\n    set(\'Naglo-load...\');\n    await ld(\'ort.min.js\');await ld(\'ort-data.js\');\n    if(!window.ort)throw new Error(\'walang ort\');\n    if(!window.ORT_WASM_B64)throw new Error(\'walang wasm data\');\n    ort.env.wasm.wasmBinary=b64(window.ORT_WASM_B64);ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;\n    set(\'Sinisimulan ang AI...\');\n    const ses=await ort.InferenceSession.create(b64(\'CAhCAhANOjUKDgoBWAoBWBIBWSIDQWRkEgFnWg8KAVgSCgoICAESBAoCCARiDwoBWRIKCggIARIECgIIBA==\'),{executionProviders:[\'wasm\']});\n    const o=await ses.run({X:new ort.Tensor(\'float32\',new Float32Array([1,2,3,4]),[1,4])});\n    const y=Array.from(o.Y.data).join(\',\'),ms=Math.round(performance.now()-T0);\n    const r=\'OK \'+y+\' (\'+ms+\'ms, \'+(navigator.hardwareConcurrency||\'?\')+\' cpu, \'+(navigator.deviceMemory||\'?\')+\'GB)\';\n    set(r);toast(r);\n  }catch(e){const r=\'ERR \'+(e&&e.message||e);set(r);toast(r)}\n}\n' + "const PG={\n main:["),
+    ("ai test row",
+     "  row(p,'Created by',null,'DJBERMAS');",
+     "  {const a=row(p,'Test AI (stem)',()=>{a.lastChild.textContent='...';aiTest(t=>{a.lastChild.textContent=t})},'Pindutin')}\n  row(p,'Created by',null,'DJBERMAS');"),
+]
+
 path = sys.argv[1]
 s = open(path, encoding='utf-8').read()
 bad = 0

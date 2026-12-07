@@ -875,6 +875,24 @@ const ov=mk('div','position:absolute;left:0;top:0;right:0;bottom:0;z-index:60;ba
 const ovH=mk('div','height:58px;flex:none;background:#1a1a1a;display:flex;align-items:center;gap:36px;padding-left:36px;font-size:22px');
 const ovB=mk('div','flex:1;overflow-y:auto;touch-action:pan-y');ov.appendChild(ovH);ov.appendChild(ovB);st.appendChild(ov);
 function row(p,t,fn,r){const e=mk('div','height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;border-bottom:2px solid #3f4046'+(fn?';cursor:pointer':''));e.appendChild(mk('span','',t));e.appendChild(mk('span','color:#8fb0e8',r||''));if(fn)e.onclick=fn;p.appendChild(e);return e}
+// ---- AI runtime test (stem prep): checks that ONNX Runtime (WASM) starts in this WebView
+async function aiTest(set){
+  const T0=performance.now(),ld=f=>new Promise((res,rej)=>{if(document.querySelector('script[data-ai="'+f+'"]'))return res();const e=document.createElement('script');e.src=f;e.dataset.ai=f;e.onload=res;e.onerror=()=>rej(new Error('hindi ma-load: '+f));document.head.appendChild(e)});
+  const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+  try{
+    set('Naglo-load...');
+    await ld('ort.min.js');await ld('ort-data.js');
+    if(!window.ort)throw new Error('walang ort');
+    if(!window.ORT_WASM_B64)throw new Error('walang wasm data');
+    ort.env.wasm.wasmBinary=b64(window.ORT_WASM_B64);ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
+    set('Sinisimulan ang AI...');
+    const ses=await ort.InferenceSession.create(b64('CAhCAhANOjUKDgoBWAoBWBIBWSIDQWRkEgFnWg8KAVgSCgoICAESBAoCCARiDwoBWRIKCggIARIECgIIBA=='),{executionProviders:['wasm']});
+    const o=await ses.run({X:new ort.Tensor('float32',new Float32Array([1,2,3,4]),[1,4])});
+    const y=Array.from(o.Y.data).join(','),ms=Math.round(performance.now()-T0);
+    const r='OK '+y+' ('+ms+'ms, '+(navigator.hardwareConcurrency||'?')+' cpu, '+(navigator.deviceMemory||'?')+'GB)';
+    set(r);toast(r);
+  }catch(e){const r='ERR '+(e&&e.message||e);set(r);toast(r)}
+}
 const PG={
  main:['Settings',p=>(look=null,[['Change your DJ name','name'],['Library','lib'],['Audio settings','audio'],['Automix','auto'],['Mixfader','mixf'],['Device performances','perf'],['Information','info'],['Help','help']].forEach(([t,k])=>row(p,t,()=>k==='perf'?openPerf():setPage(k))))],
  skins:['Skins',p=>skinPage(p)],
@@ -891,6 +909,7 @@ const PG={
   row(p,'DJ name',null,djName||'—');
   row(p,'Library',null,MLIB.items.filter(x=>!x.mix).length+' kanta');
   if(window.__upd&&window.__upd.check){const u=row(p,'I-check ang update',()=>{u.lastChild.textContent='Chine-check...';window.__upd.check().then(s=>{u.lastChild.textContent=s})},'Pindutin')}
+  {const a=row(p,'Test AI (stem)',()=>{a.lastChild.textContent='...';aiTest(t=>{a.lastChild.textContent=t})},'Pindutin')}
   row(p,'Created by',null,'DJBERMAS');
  }],
  help:['Help',p=>['Tap PLAY on a deck to start the track.','Drag the crossfader to blend the two decks.','SYNC matches the tempo of both decks.','Open SAMPLER for sound effects.'].forEach(t=>row(p,t))]
